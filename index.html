@@ -1,0 +1,1449 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PetShop API - Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { darkMode: 'class', }
+    </script>
+    <style>
+        .secao-oculta { display: none; }
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 16px 24px;
+            border-radius: 8px;
+            color: white;
+            font-weight: 500;
+            animation: slideIn 0.3s ease-out;
+            z-index: 999;
+        }
+        .toast.sucesso { background-color: #10b981; }
+        .toast.erro { background-color: #ef4444; }
+        .toast.aviso { background-color: #f59e0b; }
+        @keyframes slideIn {
+            from { transform: translateX(400px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-900 min-h-screen flex text-slate-800 dark:text-slate-200 transition-colors duration-200">
+
+<aside class="w-64 bg-white dark:bg-slate-800 border-r border-slate-200 dark:border-slate-700 flex flex-col transition-colors duration-200 z-10">
+    <div class="p-6 border-b border-slate-200 dark:border-slate-700">
+        <h1 class="text-2xl font-bold text-blue-600 dark:text-blue-400">🐶 PetShop</h1>
+        <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">Admin Dashboard</p>
+    </div>
+
+    <nav class="flex-1 p-4 space-y-2 overflow-y-auto">
+        <button onclick="mudarAba('clientes')" class="w-full text-left px-4 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 font-medium transition focus:bg-blue-50 dark:focus:bg-slate-700/50 focus:text-blue-600 dark:focus:text-blue-400">👥 Clientes</button>
+        <button onclick="mudarAba('pets')" class="w-full text-left px-4 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 font-medium transition focus:bg-blue-50 dark:focus:bg-slate-700/50 focus:text-blue-600 dark:focus:text-blue-400">🐾 Pets</button>
+        <button onclick="mudarAba('funcionarios')" class="w-full text-left px-4 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 font-medium transition focus:bg-blue-50 dark:focus:bg-slate-700/50 focus:text-blue-600 dark:focus:text-blue-400">👔 Funcionários</button>
+        <button onclick="mudarAba('servicos')" class="w-full text-left px-4 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 font-medium transition focus:bg-blue-50 dark:focus:bg-slate-700/50 focus:text-blue-600 dark:focus:text-blue-400">🛁 Serviços</button>
+        <button onclick="mudarAba('agendamentos')" class="w-full text-left px-4 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 font-medium transition focus:bg-blue-50 dark:focus:bg-slate-700/50 focus:text-blue-600 dark:focus:text-blue-400">📅 Agendamentos</button>
+        <button onclick="mudarAba('historicos')" class="w-full text-left px-4 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 font-medium transition focus:bg-blue-50 dark:focus:bg-slate-700/50 focus:text-blue-600 dark:focus:text-blue-400">📋 Históricos</button>
+    </nav>
+
+    <div class="p-4 border-t border-slate-200 dark:border-slate-700">
+        <button onclick="toggleDarkMode()" class="w-full flex items-center justify-center gap-2 px-4 py-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-lg font-medium transition text-sm">
+            <span id="icone-tema">🌙</span>
+            <span id="texto-tema">Tema Escuro</span>
+        </button>
+    </div>
+</aside>
+
+<main class="flex-1 p-8 overflow-y-auto">
+
+    <!-- ========== CLIENTES ========== -->
+    <section id="secao-clientes" class="">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-3xl font-bold">Clientes</h2>
+            <div class="gap-2 flex">
+                <button onclick="carregarClientes()" class="bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-white px-4 py-2 rounded shadow hover:bg-slate-300 dark:hover:bg-slate-600 transition">↻ Atualizar</button>
+                <button onclick="abrirModalCliente()" class="bg-green-600 text-white px-4 py-2 rounded shadow hover:bg-green-700 transition font-medium">+ Novo Cliente</button>
+            </div>
+        </div>
+        <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+            <table class="w-full text-left border-collapse text-sm">
+                <thead class="bg-slate-50 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
+                <tr>
+                    <th class="p-4">ID</th>
+                    <th class="p-4">Nome</th>
+                    <th class="p-4">CPF</th>
+                    <th class="p-4">Email</th>
+                    <th class="p-4">Telefone</th>
+                    <th class="p-4 text-center">Ações</th>
+                </tr>
+                </thead>
+                <tbody id="tb-clientes"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ========== PETS ========== -->
+    <section id="secao-pets" class="secao-oculta">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-3xl font-bold">Pets</h2>
+            <div class="gap-2 flex">
+                <button onclick="carregarPets()" class="bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-white px-4 py-2 rounded shadow hover:bg-slate-300 dark:hover:bg-slate-600 transition">↻ Atualizar</button>
+                <button onclick="abrirModalPet()" class="bg-green-600 text-white px-4 py-2 rounded shadow hover:bg-green-700 transition font-medium">+ Novo Pet</button>
+            </div>
+        </div>
+        <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+            <table class="w-full text-left border-collapse text-sm">
+                <thead class="bg-slate-50 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
+                <tr>
+                    <th class="p-4">ID</th>
+                    <th class="p-4">Nome</th>
+                    <th class="p-4">Espécie</th>
+                    <th class="p-4">Raça</th>
+                    <th class="p-4">Cliente</th>
+                    <th class="p-4 text-center">Ações</th>
+                </tr>
+                </thead>
+                <tbody id="tb-pets"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ========== FUNCIONÁRIOS ========== -->
+    <section id="secao-funcionarios" class="secao-oculta">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-3xl font-bold">Funcionários</h2>
+            <div class="gap-2 flex">
+                <button onclick="carregarFuncionarios()" class="bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-white px-4 py-2 rounded shadow hover:bg-slate-300 dark:hover:bg-slate-600 transition">↻ Atualizar</button>
+                <button onclick="abrirModalFuncionario()" class="bg-green-600 text-white px-4 py-2 rounded shadow hover:bg-green-700 transition font-medium">+ Novo Funcionário</button>
+            </div>
+        </div>
+        <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+            <table class="w-full text-left border-collapse text-sm">
+                <thead class="bg-slate-50 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
+                <tr>
+                    <th class="p-4">ID</th>
+                    <th class="p-4">Nome</th>
+                    <th class="p-4">CPF</th>
+                    <th class="p-4">Cargo</th>
+                    <th class="p-4">Salário</th>
+                    <th class="p-4 text-center">Ações</th>
+                </tr>
+                </thead>
+                <tbody id="tb-funcionarios"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ========== SERVIÇOS ========== -->
+    <section id="secao-servicos" class="secao-oculta">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-3xl font-bold">Serviços</h2>
+            <div class="gap-2 flex">
+                <button onclick="carregarServicos()" class="bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-white px-4 py-2 rounded shadow hover:bg-slate-300 dark:hover:bg-slate-600 transition">↻ Atualizar</button>
+                <button onclick="abrirModalServico()" class="bg-green-600 text-white px-4 py-2 rounded shadow hover:bg-green-700 transition font-medium">+ Novo Serviço</button>
+            </div>
+        </div>
+        <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+            <table class="w-full text-left border-collapse text-sm">
+                <thead class="bg-slate-50 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
+                <tr>
+                    <th class="p-4">ID</th>
+                    <th class="p-4">Nome</th>
+                    <th class="p-4">Descrição</th>
+                    <th class="p-4">Preço</th>
+                    <th class="p-4">Duração (min)</th>
+                    <th class="p-4 text-center">Ações</th>
+                </tr>
+                </thead>
+                <tbody id="tb-servicos"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ========== AGENDAMENTOS ========== -->
+    <section id="secao-agendamentos" class="secao-oculta">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-3xl font-bold">Agendamentos</h2>
+            <div class="gap-2 flex">
+                <button onclick="carregarAgendamentos()" class="bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-white px-4 py-2 rounded shadow hover:bg-slate-300 dark:hover:bg-slate-600 transition">↻ Atualizar</button>
+                <button onclick="abrirModalAgendamento()" class="bg-green-600 text-white px-4 py-2 rounded shadow hover:bg-green-700 transition font-medium">+ Novo Agendamento</button>
+            </div>
+        </div>
+        <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+            <table class="w-full text-left border-collapse text-sm">
+                <thead class="bg-slate-50 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
+                <tr>
+                    <th class="p-4">ID</th>
+                    <th class="p-4">Data/Hora</th>
+                    <th class="p-4">Pet</th>
+                    <th class="p-4">Funcionário</th>
+                    <th class="p-4">Serviço</th>
+                    <th class="p-4">Status</th>
+                    <th class="p-4 text-center">Ações</th>
+                </tr>
+                </thead>
+                <tbody id="tb-agendamentos"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ========== HISTÓRICOS ========== -->
+    <section id="secao-historicos" class="secao-oculta">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-3xl font-bold">Históricos</h2>
+            <div class="gap-2 flex">
+                <button onclick="carregarHistoricos()" class="bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-white px-4 py-2 rounded shadow hover:bg-slate-300 dark:hover:bg-slate-600 transition">↻ Atualizar</button>
+                <button onclick="abrirModalHistorico()" class="bg-green-600 text-white px-4 py-2 rounded shadow hover:bg-green-700 transition font-medium">+ Novo Histórico</button>
+            </div>
+        </div>
+        <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+            <table class="w-full text-left border-collapse text-sm">
+                <thead class="bg-slate-50 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
+                <tr>
+                    <th class="p-4">ID</th>
+                    <th class="p-4">Data</th>
+                    <th class="p-4">Pet</th>
+                    <th class="p-4">Funcionário</th>
+                    <th class="p-4">Serviço</th>
+                    <th class="p-4">Valor</th>
+                    <th class="p-4 text-center">Ações</th>
+                </tr>
+                </thead>
+                <tbody id="tb-historicos"></tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<!-- ========== MODAL CLIENTE ========== -->
+<div id="modal-cliente" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-800 rounded-xl shadow-xl w-full max-w-md p-6 border border-slate-200 dark:border-slate-700 my-8">
+        <div class="flex justify-between items-center mb-4">
+            <h3 id="modal-cliente-titulo" class="text-xl font-bold text-slate-800 dark:text-white">Novo Cliente</h3>
+            <button onclick="fecharModalCliente()" class="text-slate-400 hover:text-red-500 text-2xl font-bold">&times;</button>
+        </div>
+
+        <form id="form-cliente" onsubmit="salvarCliente(event)">
+            <input type="hidden" id="cli-id">
+
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Nome Completo *</label>
+                <input type="text" id="cli-nome" required class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600">
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">CPF (Apenas números) *</label>
+                <input type="text" id="cli-cpf" required minlength="11" maxlength="11" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600">
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Email</label>
+                <input type="email" id="cli-email" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600">
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Telefone</label>
+                <input type="text" id="cli-telefone" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600">
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Logradouro</label>
+                <input type="text" id="cli-logradouro" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600">
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 mb-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Cidade</label>
+                    <input type="text" id="cli-cidade" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Estado (UF)</label>
+                    <input type="text" id="cli-estado" maxlength="2" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600">
+                </div>
+            </div>
+
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">CEP (Apenas números)</label>
+                <input type="text" id="cli-cep" maxlength="8" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600">
+            </div>
+
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="fecharModalCliente()" class="px-4 py-2 rounded-lg text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700">Cancelar</button>
+                <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium">Salvar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ========== MODAL PET ========== -->
+<div id="modal-pet" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-800 rounded-xl shadow-xl w-full max-w-md p-6 border border-slate-200 dark:border-slate-700 my-8">
+        <div class="flex justify-between items-center mb-4">
+            <h3 id="modal-pet-titulo" class="text-xl font-bold text-slate-800 dark:text-white">Novo Pet</h3>
+            <button onclick="fecharModalPet()" class="text-slate-400 hover:text-red-500 text-2xl font-bold">&times;</button>
+        </div>
+
+        <form id="form-pet" onsubmit="salvarPet(event)">
+            <input type="hidden" id="pet-id">
+
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Nome *</label>
+                <input type="text" id="pet-nome" required class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600">
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Espécie *</label>
+                <input type="text" id="pet-especie" required class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600">
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Raça</label>
+                <input type="text" id="pet-raca" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600">
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Data de Nascimento</label>
+                <input type="date" id="pet-dataNascimento" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600">
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Peso (kg)</label>
+                <input type="number" id="pet-peso" step="0.01" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600">
+            </div>
+
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Cliente *</label>
+                <select id="pet-idCliente" required class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600">
+                    <option value="">Selecione um cliente</option>
+                </select>
+            </div>
+
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="fecharModalPet()" class="px-4 py-2 rounded-lg text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700">Cancelar</button>
+                <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium">Salvar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ========== MODAL FUNCIONÁRIO ========== -->
+<div id="modal-funcionario" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-800 rounded-xl shadow-xl w-full max-w-md p-6 border border-slate-200 dark:border-slate-700 my-8">
+        <div class="flex justify-between items-center mb-4">
+            <h3 id="modal-funcionario-titulo" class="text-xl font-bold text-slate-800 dark:text-white">Novo Funcionário</h3>
+            <button onclick="fecharModalFuncionario()" class="text-slate-400 hover:text-red-500 text-2xl font-bold">&times;</button>
+        </div>
+
+        <form id="form-funcionario" onsubmit="salvarFuncionario(event)">
+            <input type="hidden" id="func-id">
+
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Nome *</label>
+                <input type="text" id="func-nome" required class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600">
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">CPF (Apenas números) *</label>
+                <input type="text" id="func-cpf" required minlength="11" maxlength="11" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600">
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Cargo *</label>
+                <input type="text" id="func-cargo" required class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600">
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Salário *</label>
+                <input type="number" id="func-salario" required step="0.01" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600">
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Telefone</label>
+                <input type="text" id="func-telefone" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600">
+            </div>
+
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Data de Admissão *</label>
+                <input type="date" id="func-dataAdmissao" required class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600">
+            </div>
+
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="fecharModalFuncionario()" class="px-4 py-2 rounded-lg text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700">Cancelar</button>
+                <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium">Salvar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ========== MODAL SERVIÇO ========== -->
+<div id="modal-servico" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-800 rounded-xl shadow-xl w-full max-w-md p-6 border border-slate-200 dark:border-slate-700 my-8">
+        <div class="flex justify-between items-center mb-4">
+            <h3 id="modal-servico-titulo" class="text-xl font-bold text-slate-800 dark:text-white">Novo Serviço</h3>
+            <button onclick="fecharModalServico()" class="text-slate-400 hover:text-red-500 text-2xl font-bold">&times;</button>
+        </div>
+
+        <form id="form-servico" onsubmit="salvarServico(event)">
+            <input type="hidden" id="serv-id">
+
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Nome *</label>
+                <input type="text" id="serv-nome" required class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600">
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Descrição</label>
+                <textarea id="serv-descricao" rows="3" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600"></textarea>
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Preço *</label>
+                <input type="number" id="serv-preco" required step="0.01" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600">
+            </div>
+
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Duração (minutos) *</label>
+                <input type="number" id="serv-duracaoMinutos" required class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600">
+            </div>
+
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="fecharModalServico()" class="px-4 py-2 rounded-lg text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700">Cancelar</button>
+                <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium">Salvar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ========== MODAL AGENDAMENTO ========== -->
+<div id="modal-agendamento" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-800 rounded-xl shadow-xl w-full max-w-md p-6 border border-slate-200 dark:border-slate-700 my-8">
+        <div class="flex justify-between items-center mb-4">
+            <h3 id="modal-agendamento-titulo" class="text-xl font-bold text-slate-800 dark:text-white">Novo Agendamento</h3>
+            <button onclick="fecharModalAgendamento()" class="text-slate-400 hover:text-red-500 text-2xl font-bold">&times;</button>
+        </div>
+
+        <form id="form-agendamento" onsubmit="salvarAgendamento(event)">
+            <input type="hidden" id="agend-id">
+
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Data e Hora *</label>
+                <input type="datetime-local" id="agend-dataHora" required class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600">
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Pet *</label>
+                <select id="agend-idPet" required class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600">
+                    <option value="">Selecione um pet</option>
+                </select>
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Funcionário *</label>
+                <select id="agend-idFuncionario" required class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600">
+                    <option value="">Selecione um funcionário</option>
+                </select>
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Serviço *</label>
+                <select id="agend-idServico" required class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600">
+                    <option value="">Selecione um serviço</option>
+                </select>
+            </div>
+
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Observação</label>
+                <textarea id="agend-observacao" rows="2" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600"></textarea>
+            </div>
+
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="fecharModalAgendamento()" class="px-4 py-2 rounded-lg text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700">Cancelar</button>
+                <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium">Salvar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ========== MODAL ALTERAR STATUS ========== -->
+<div id="modal-alterar-status" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-800 rounded-xl shadow-xl w-full max-w-md p-6 border border-slate-200 dark:border-slate-700 my-8">
+        <div class="flex justify-between items-center mb-4">
+            <h3 id="modal-status-titulo" class="text-xl font-bold text-slate-800 dark:text-white">Alterar Status</h3>
+            <button onclick="fecharModalAlterarStatus()" class="text-slate-400 hover:text-red-500 text-2xl font-bold">&times;</button>
+        </div>
+
+        <form id="form-alterar-status" onsubmit="salvarAlterarStatus(event)">
+            <input type="hidden" id="status-id">
+
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Status Atual</label>
+                <p id="status-atual" class="text-slate-800 dark:text-slate-200 font-medium"></p>
+            </div>
+
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Novo Status *</label>
+                <select id="status-novo" required class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600">
+                    <option value="">Selecione um status</option>
+                    <option value="Agendado">Agendado</option>
+                    <option value="Concluido">Concluído</option>
+                    <option value="Cancelado">Cancelado</option>
+                </select>
+            </div>
+
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="fecharModalAlterarStatus()" class="px-4 py-2 rounded-lg text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700">Cancelar</button>
+                <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium">Alterar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ========== MODAL HISTÓRICO ========== -->
+<div id="modal-historico" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-800 rounded-xl shadow-xl w-full max-w-md p-6 border border-slate-200 dark:border-slate-700 my-8">
+        <div class="flex justify-between items-center mb-4">
+            <h3 id="modal-historico-titulo" class="text-xl font-bold text-slate-800 dark:text-white">Novo Histórico</h3>
+            <button onclick="fecharModalHistorico()" class="text-slate-400 hover:text-red-500 text-2xl font-bold">&times;</button>
+        </div>
+
+        <form id="form-historico" onsubmit="salvarHistorico(event)">
+            <input type="hidden" id="hist-id">
+
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Data de Atendimento *</label>
+                <input type="datetime-local" id="hist-dataAtendimento" required class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600">
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Agendamento *</label>
+                <select id="hist-idAgendamento" required class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600">
+                    <option value="">Selecione um agendamento</option>
+                </select>
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Pet *</label>
+                <select id="hist-idPet" required class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600">
+                    <option value="">Selecione um pet</option>
+                </select>
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Funcionário *</label>
+                <select id="hist-idFuncionario" required class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600">
+                    <option value="">Selecione um funcionário</option>
+                </select>
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Serviço *</label>
+                <select id="hist-idServico" required class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600">
+                    <option value="">Selecione um serviço</option>
+                </select>
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Valor Cobrado</label>
+                <input type="number" id="hist-valorCobrado" step="0.01" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600">
+            </div>
+
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Observações</label>
+                <textarea id="hist-observacoes" rows="2" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:border-slate-600"></textarea>
+            </div>
+
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="fecharModalHistorico()" class="px-4 py-2 rounded-lg text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700">Cancelar</button>
+                <button id="hist-btn-salvar" type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium">Salvar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    const API_URL = 'http://localhost:8080/api';
+
+    // ==========================================
+    // UTILITÁRIOS
+    // ==========================================
+    function mostrarToast(mensagem, tipo = 'sucesso') {
+        const toast = document.createElement('div');
+        toast.className = `toast ${tipo}`;
+
+        // Tratar diferentes tipos de mensagens
+        if (typeof mensagem === 'object') {
+            if (mensagem.message) {
+                if (typeof mensagem.message === 'object') {
+                    // Mapa de erros de validação
+                    mensagem = Object.entries(mensagem.message)
+                        .map(([field, error]) => `${field}: ${error}`)
+                        .join('; ');
+                } else {
+                    mensagem = mensagem.message;
+                }
+            } else {
+                mensagem = JSON.stringify(mensagem);
+            }
+        }
+
+        toast.textContent = mensagem || 'Erro desconhecido';
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 4000);
+    }
+
+    function formatarData(dataStr) {
+        if (!dataStr) return '-';
+        const data = new Date(dataStr);
+        return data.toLocaleString('pt-BR');
+    }
+
+    function formatarMoeda(valor) {
+        if (!valor) return 'R$ 0,00';
+        return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valor);
+    }
+
+    // ==========================================
+    // DARK MODE
+    // ==========================================
+    function toggleDarkMode() {
+        const htmlTag = document.documentElement;
+        htmlTag.classList.toggle('dark');
+        const isDark = htmlTag.classList.contains('dark');
+        localStorage.setItem('tema', isDark ? 'dark' : 'light');
+        atualizarBotaoTema(isDark);
+    }
+
+    function atualizarBotaoTema(isDark) {
+        document.getElementById('icone-tema').textContent = isDark ? '☀️' : '🌙';
+        document.getElementById('texto-tema').textContent = isDark ? 'Tema Claro' : 'Tema Escuro';
+    }
+
+    if (localStorage.getItem('tema') === 'dark' || (!('tema' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+        atualizarBotaoTema(true);
+    }
+
+    // ==========================================
+    // NAVEGAÇÃO
+    // ==========================================
+    function mudarAba(abaDestino) {
+        document.querySelectorAll('main > section').forEach(sec => sec.classList.add('secao-oculta'));
+        document.getElementById(`secao-${abaDestino}`).classList.remove('secao-oculta');
+
+        if (abaDestino === 'clientes') carregarClientes();
+        if (abaDestino === 'pets') carregarPets();
+        if (abaDestino === 'funcionarios') carregarFuncionarios();
+        if (abaDestino === 'servicos') carregarServicos();
+        if (abaDestino === 'agendamentos') carregarAgendamentos();
+        if (abaDestino === 'historicos') carregarHistoricos();
+    }
+
+    // ==========================================
+    // CACHE GLOBAL
+    // ==========================================
+    let clientesCache = [];
+    let petsCache = [];
+    let funcionariosCache = [];
+    let servicosCache = [];
+    let agendamentosCache = [];
+    let historicosCache = [];
+
+    // ==========================================
+    // CLIENTES
+    // ==========================================
+    async function carregarClientes() {
+        const tbody = document.getElementById('tb-clientes');
+        tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-400">Carregando...</td></tr>';
+        try {
+            const res = await fetch(`${API_URL}/clientes`);
+            clientesCache = await res.json();
+
+            if (clientesCache.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-400">Nenhum cliente cadastrado.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = clientesCache.map(item => `
+                    <tr class="border-b border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50">
+                        <td class="p-4 text-slate-600 dark:text-slate-400">#${item.idCliente}</td>
+                        <td class="p-4 font-medium">${item.nome}</td>
+                        <td class="p-4 text-slate-500 dark:text-slate-400">${item.cpf}</td>
+                        <td class="p-4 text-slate-500 dark:text-slate-400">${item.email || '-'}</td>
+                        <td class="p-4 text-slate-500 dark:text-slate-400">${item.telefone || '-'}</td>
+                        <td class="p-4 text-center space-x-2">
+                            <button onclick="abrirModalCliente('${item.idCliente}')" class="text-blue-500 hover:text-blue-700 font-medium">Editar</button>
+                            <button onclick="deletarCliente('${item.idCliente}')" class="text-red-500 hover:text-red-700 font-medium">Excluir</button>
+                        </td>
+                    </tr>
+                `).join('');
+        } catch (e) {
+            tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-red-500">Erro ao carregar clientes.</td></tr>`;
+        }
+    }
+
+    const modalCliente = document.getElementById('modal-cliente');
+
+    function abrirModalCliente(id = null) {
+        if (id) {
+            const cliente = clientesCache.find(c => c.idCliente == id);
+            document.getElementById('modal-cliente-titulo').textContent = `Editar Cliente #${id}`;
+            document.getElementById('cli-id').value = id;
+            document.getElementById('cli-nome').value = cliente.nome || '';
+            document.getElementById('cli-cpf').value = cliente.cpf || '';
+            document.getElementById('cli-email').value = cliente.email || '';
+            document.getElementById('cli-telefone').value = cliente.telefone || '';
+            document.getElementById('cli-logradouro').value = cliente.logradouro || '';
+            document.getElementById('cli-cidade').value = cliente.cidade || '';
+            document.getElementById('cli-estado').value = cliente.estado || '';
+            document.getElementById('cli-cep').value = cliente.cep || '';
+        } else {
+            document.getElementById('modal-cliente-titulo').textContent = 'Novo Cliente';
+            document.getElementById('form-cliente').reset();
+            document.getElementById('cli-id').value = '';
+        }
+        modalCliente.classList.remove('hidden');
+        modalCliente.classList.add('flex');
+    }
+
+    function fecharModalCliente() {
+        modalCliente.classList.add('hidden');
+        modalCliente.classList.remove('flex');
+        document.getElementById('form-cliente').reset();
+    }
+
+    async function salvarCliente(event) {
+        event.preventDefault();
+
+        const id = document.getElementById('cli-id').value;
+        const dto = {
+            nome: document.getElementById('cli-nome').value,
+            cpf: document.getElementById('cli-cpf').value,
+            email: document.getElementById('cli-email').value,
+            telefone: document.getElementById('cli-telefone').value,
+            logradouro: document.getElementById('cli-logradouro').value,
+            cidade: document.getElementById('cli-cidade').value,
+            estado: document.getElementById('cli-estado').value,
+            cep: document.getElementById('cli-cep').value
+        };
+
+        const metodo = id ? 'PUT' : 'POST';
+        const url = id ? `${API_URL}/clientes/${id}` : `${API_URL}/clientes`;
+
+        try {
+            const res = await fetch(url, {
+                method: metodo,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(dto)
+            });
+
+            if (res.ok) {
+                mostrarToast(id ? 'Cliente atualizado com sucesso!' : 'Cliente criado com sucesso!', 'sucesso');
+                fecharModalCliente();
+                carregarClientes();
+            } else {
+                const erro = await res.json();
+                mostrarToast(erro, 'erro');
+            }
+        } catch (error) {
+            mostrarToast('Erro de conexão com o backend', 'erro');
+        }
+    }
+
+    async function deletarCliente(id) {
+        if (!confirm(`Tem certeza que deseja excluir o cliente #${id}?`)) return;
+
+        try {
+            const res = await fetch(`${API_URL}/clientes/${id}`, { method: 'DELETE' });
+            if (res.ok) {
+                mostrarToast('Cliente excluído com sucesso!', 'sucesso');
+                carregarClientes();
+            } else {
+                const erro = await res.json();
+                mostrarToast(erro, 'erro');
+            }
+        } catch (error) {
+            mostrarToast('Erro de conexão com o backend', 'erro');
+        }
+    }
+
+    // ==========================================
+    // PETS
+    // ==========================================
+    async function carregarPets() {
+        const tbody = document.getElementById('tb-pets');
+        tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-400">Carregando...</td></tr>';
+        try {
+            const res = await fetch(`${API_URL}/pets`);
+            petsCache = await res.json();
+
+            if (petsCache.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-400">Nenhum pet cadastrado.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = petsCache.map(item => `
+                    <tr class="border-b border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50">
+                        <td class="p-4 text-slate-600 dark:text-slate-400">#${item.idPet}</td>
+                        <td class="p-4 font-medium">${item.nome}</td>
+                        <td class="p-4 text-slate-500 dark:text-slate-400">${item.especie}</td>
+                        <td class="p-4 text-slate-500 dark:text-slate-400">${item.raca || '-'}</td>
+                        <td class="p-4 text-slate-500 dark:text-slate-400">${item.nomeCliente}</td>
+                        <td class="p-4 text-center space-x-2">
+                            <button onclick="abrirModalPet('${item.idPet}')" class="text-blue-500 hover:text-blue-700 font-medium">Editar</button>
+                            <button onclick="deletarPet('${item.idPet}')" class="text-red-500 hover:text-red-700 font-medium">Excluir</button>
+                        </td>
+                    </tr>
+                `).join('');
+        } catch (e) {
+            tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-red-500">Erro ao carregar pets.</td></tr>`;
+        }
+    }
+
+    const modalPet = document.getElementById('modal-pet');
+
+    async function abrirModalPet(id = null) {
+        await preencherSelectClientes('pet-idCliente');
+
+        if (id) {
+            const pet = petsCache.find(p => p.idPet == id);
+            document.getElementById('modal-pet-titulo').textContent = `Editar Pet #${id}`;
+            document.getElementById('pet-id').value = id;
+            document.getElementById('pet-nome').value = pet.nome || '';
+            document.getElementById('pet-especie').value = pet.especie || '';
+            document.getElementById('pet-raca').value = pet.raca || '';
+            document.getElementById('pet-dataNascimento').value = pet.dataNascimento || '';
+            document.getElementById('pet-peso').value = pet.peso || '';
+            document.getElementById('pet-idCliente').value = pet.idCliente || '';
+        } else {
+            document.getElementById('modal-pet-titulo').textContent = 'Novo Pet';
+            document.getElementById('form-pet').reset();
+            document.getElementById('pet-id').value = '';
+        }
+        modalPet.classList.remove('hidden');
+        modalPet.classList.add('flex');
+    }
+
+    function fecharModalPet() {
+        modalPet.classList.add('hidden');
+        modalPet.classList.remove('flex');
+        document.getElementById('form-pet').reset();
+    }
+
+    async function salvarPet(event) {
+        event.preventDefault();
+
+        const id = document.getElementById('pet-id').value;
+        const dto = {
+            nome: document.getElementById('pet-nome').value,
+            especie: document.getElementById('pet-especie').value,
+            raca: document.getElementById('pet-raca').value,
+            dataNascimento: document.getElementById('pet-dataNascimento').value || null,
+            peso: document.getElementById('pet-peso').value || null,
+            idCliente: document.getElementById('pet-idCliente').value
+        };
+
+        const metodo = id ? 'PUT' : 'POST';
+        const url = id ? `${API_URL}/pets/${id}` : `${API_URL}/pets`;
+
+        try {
+            const res = await fetch(url, {
+                method: metodo,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(dto)
+            });
+
+            if (res.ok) {
+                mostrarToast(id ? 'Pet atualizado com sucesso!' : 'Pet criado com sucesso!', 'sucesso');
+                fecharModalPet();
+                carregarPets();
+            } else {
+                const erro = await res.json();
+                mostrarToast(erro, 'erro');
+            }
+        } catch (error) {
+            mostrarToast('Erro de conexão com o backend', 'erro');
+        }
+    }
+
+    async function deletarPet(id) {
+        if (!confirm(`Tem certeza que deseja excluir o pet #${id}?`)) return;
+
+        try {
+            const res = await fetch(`${API_URL}/pets/${id}`, { method: 'DELETE' });
+            if (res.ok) {
+                mostrarToast('Pet excluído com sucesso!', 'sucesso');
+                carregarPets();
+            } else {
+                const erro = await res.json();
+                mostrarToast(erro, 'erro');
+            }
+        } catch (error) {
+            mostrarToast('Erro de conexão com o backend', 'erro');
+        }
+    }
+
+    // ==========================================
+    // FUNCIONÁRIOS
+    // ==========================================
+    async function carregarFuncionarios() {
+        const tbody = document.getElementById('tb-funcionarios');
+        tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-400">Carregando...</td></tr>';
+        try {
+            const res = await fetch(`${API_URL}/funcionarios`);
+            funcionariosCache = await res.json();
+
+            if (funcionariosCache.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-400">Nenhum funcionário cadastrado.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = funcionariosCache.map(item => `
+                    <tr class="border-b border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50">
+                        <td class="p-4 text-slate-600 dark:text-slate-400">#${item.idFuncionario}</td>
+                        <td class="p-4 font-medium">${item.nome}</td>
+                        <td class="p-4 text-slate-500 dark:text-slate-400">${item.cpf}</td>
+                        <td class="p-4 text-slate-500 dark:text-slate-400">${item.cargo}</td>
+                        <td class="p-4 text-slate-500 dark:text-slate-400">${formatarMoeda(item.salario)}</td>
+                        <td class="p-4 text-center space-x-2">
+                            <button onclick="abrirModalFuncionario('${item.idFuncionario}')" class="text-blue-500 hover:text-blue-700 font-medium">Editar</button>
+                            <button onclick="deletarFuncionario('${item.idFuncionario}')" class="text-red-500 hover:text-red-700 font-medium">Excluir</button>
+                        </td>
+                    </tr>
+                `).join('');
+        } catch (e) {
+            tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-red-500">Erro ao carregar funcionários.</td></tr>`;
+        }
+    }
+
+    const modalFuncionario = document.getElementById('modal-funcionario');
+
+    function abrirModalFuncionario(id = null) {
+        if (id) {
+            const func = funcionariosCache.find(f => f.idFuncionario == id);
+            document.getElementById('modal-funcionario-titulo').textContent = `Editar Funcionário #${id}`;
+            document.getElementById('func-id').value = id;
+            document.getElementById('func-nome').value = func.nome || '';
+            document.getElementById('func-cpf').value = func.cpf || '';
+            document.getElementById('func-cargo').value = func.cargo || '';
+            document.getElementById('func-salario').value = func.salario || '';
+            document.getElementById('func-telefone').value = func.telefone || '';
+            document.getElementById('func-dataAdmissao').value = func.dataAdmissao || '';
+        } else {
+            document.getElementById('modal-funcionario-titulo').textContent = 'Novo Funcionário';
+            document.getElementById('form-funcionario').reset();
+            document.getElementById('func-id').value = '';
+        }
+        modalFuncionario.classList.remove('hidden');
+        modalFuncionario.classList.add('flex');
+    }
+
+    function fecharModalFuncionario() {
+        modalFuncionario.classList.add('hidden');
+        modalFuncionario.classList.remove('flex');
+        document.getElementById('form-funcionario').reset();
+    }
+
+    async function salvarFuncionario(event) {
+        event.preventDefault();
+
+        const id = document.getElementById('func-id').value;
+        const dto = {
+            nome: document.getElementById('func-nome').value,
+            cpf: document.getElementById('func-cpf').value,
+            cargo: document.getElementById('func-cargo').value,
+            salario: document.getElementById('func-salario').value,
+            telefone: document.getElementById('func-telefone').value,
+            dataAdmissao: document.getElementById('func-dataAdmissao').value
+        };
+
+        const metodo = id ? 'PUT' : 'POST';
+        const url = id ? `${API_URL}/funcionarios/${id}` : `${API_URL}/funcionarios`;
+
+        try {
+            const res = await fetch(url, {
+                method: metodo,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(dto)
+            });
+
+            if (res.ok) {
+                mostrarToast(id ? 'Funcionário atualizado com sucesso!' : 'Funcionário criado com sucesso!', 'sucesso');
+                fecharModalFuncionario();
+                carregarFuncionarios();
+            } else {
+                const erro = await res.json();
+                mostrarToast(erro, 'erro');
+            }
+        } catch (error) {
+            mostrarToast('Erro de conexão com o backend', 'erro');
+        }
+    }
+
+    async function deletarFuncionario(id) {
+        if (!confirm(`Tem certeza que deseja excluir o funcionário #${id}?`)) return;
+
+        try {
+            const res = await fetch(`${API_URL}/funcionarios/${id}`, { method: 'DELETE' });
+            if (res.ok) {
+                mostrarToast('Funcionário excluído com sucesso!', 'sucesso');
+                carregarFuncionarios();
+            } else {
+                const erro = await res.json();
+                mostrarToast(erro, 'erro');
+            }
+        } catch (error) {
+            mostrarToast('Erro de conexão com o backend', 'erro');
+        }
+    }
+
+    // ==========================================
+    // SERVIÇOS
+    // ==========================================
+    async function carregarServicos() {
+        const tbody = document.getElementById('tb-servicos');
+        tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-400">Carregando...</td></tr>';
+        try {
+            const res = await fetch(`${API_URL}/servicos`);
+            servicosCache = await res.json();
+
+            if (servicosCache.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-400">Nenhum serviço cadastrado.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = servicosCache.map(item => `
+                    <tr class="border-b border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50">
+                        <td class="p-4 text-slate-600 dark:text-slate-400">#${item.idServico}</td>
+                        <td class="p-4 font-medium">${item.nome}</td>
+                        <td class="p-4 text-slate-500 dark:text-slate-400">${item.descricao || '-'}</td>
+                        <td class="p-4 text-slate-500 dark:text-slate-400">${formatarMoeda(item.preco)}</td>
+                        <td class="p-4 text-slate-500 dark:text-slate-400">${item.duracaoMinutos}</td>
+                        <td class="p-4 text-center space-x-2">
+                            <button onclick="abrirModalServico('${item.idServico}')" class="text-blue-500 hover:text-blue-700 font-medium">Editar</button>
+                            <button onclick="deletarServico('${item.idServico}')" class="text-red-500 hover:text-red-700 font-medium">Excluir</button>
+                        </td>
+                    </tr>
+                `).join('');
+        } catch (e) {
+            tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-red-500">Erro ao carregar serviços.</td></tr>`;
+        }
+    }
+
+    const modalServico = document.getElementById('modal-servico');
+
+    function abrirModalServico(id = null) {
+        if (id) {
+            const serv = servicosCache.find(s => s.idServico == id);
+            document.getElementById('modal-servico-titulo').textContent = `Editar Serviço #${id}`;
+            document.getElementById('serv-id').value = id;
+            document.getElementById('serv-nome').value = serv.nome || '';
+            document.getElementById('serv-descricao').value = serv.descricao || '';
+            document.getElementById('serv-preco').value = serv.preco || '';
+            document.getElementById('serv-duracaoMinutos').value = serv.duracaoMinutos || '';
+        } else {
+            document.getElementById('modal-servico-titulo').textContent = 'Novo Serviço';
+            document.getElementById('form-servico').reset();
+            document.getElementById('serv-id').value = '';
+        }
+        modalServico.classList.remove('hidden');
+        modalServico.classList.add('flex');
+    }
+
+    function fecharModalServico() {
+        modalServico.classList.add('hidden');
+        modalServico.classList.remove('flex');
+        document.getElementById('form-servico').reset();
+    }
+
+    async function salvarServico(event) {
+        event.preventDefault();
+
+        const id = document.getElementById('serv-id').value;
+        const dto = {
+            nome: document.getElementById('serv-nome').value,
+            descricao: document.getElementById('serv-descricao').value,
+            preco: document.getElementById('serv-preco').value,
+            duracaoMinutos: document.getElementById('serv-duracaoMinutos').value
+        };
+
+        const metodo = id ? 'PUT' : 'POST';
+        const url = id ? `${API_URL}/servicos/${id}` : `${API_URL}/servicos`;
+
+        try {
+            const res = await fetch(url, {
+                method: metodo,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(dto)
+            });
+
+            if (res.ok) {
+                mostrarToast(id ? 'Serviço atualizado com sucesso!' : 'Serviço criado com sucesso!', 'sucesso');
+                fecharModalServico();
+                carregarServicos();
+            } else {
+                const erro = await res.json();
+                mostrarToast(erro, 'erro');
+            }
+        } catch (error) {
+            mostrarToast('Erro de conexão com o backend', 'erro');
+        }
+    }
+
+    async function deletarServico(id) {
+        if (!confirm(`Tem certeza que deseja excluir o serviço #${id}?`)) return;
+
+        try {
+            const res = await fetch(`${API_URL}/servicos/${id}`, { method: 'DELETE' });
+            if (res.ok) {
+                mostrarToast('Serviço excluído com sucesso!', 'sucesso');
+                carregarServicos();
+            } else {
+                const erro = await res.json();
+                mostrarToast(erro, 'erro');
+            }
+        } catch (error) {
+            mostrarToast('Erro de conexão com o backend', 'erro');
+        }
+    }
+
+    // ==========================================
+    // AGENDAMENTOS
+    // ==========================================
+    async function carregarAgendamentos() {
+        const tbody = document.getElementById('tb-agendamentos');
+        tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-slate-400">Carregando...</td></tr>';
+        try {
+            const res = await fetch(`${API_URL}/agendamentos`);
+            agendamentosCache = await res.json();
+
+            if (agendamentosCache.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-slate-400">Nenhum agendamento cadastrado.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = agendamentosCache.map(item => {
+                const statusClass = item.status === 'Agendado' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200' :
+                    item.status === 'Concluido' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' :
+                        'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200';
+                return `
+                        <tr class="border-b border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50">
+                            <td class="p-4 text-slate-600 dark:text-slate-400">#${item.idAgendamento}</td>
+                            <td class="p-4">${formatarData(item.dataHora)}</td>
+                            <td class="p-4 text-slate-500 dark:text-slate-400">${item.nomePet}</td>
+                            <td class="p-4 text-slate-500 dark:text-slate-400">${item.nomeFuncionario}</td>
+                            <td class="p-4 text-slate-500 dark:text-slate-400">${item.nomeServico}</td>
+                            <td class="p-4"><span class="px-2 py-1 rounded text-sm font-medium ${statusClass}">${item.status}</span></td>
+                            <td class="p-4 text-center space-x-2">
+                                <button onclick="abrirModalAgendamento('${item.idAgendamento}')" class="text-blue-500 hover:text-blue-700 font-medium">Editar</button>
+                                <button onclick="abrirModalAlterarStatus('${item.idAgendamento}', '${item.status}')" class="text-purple-500 hover:text-purple-700 font-medium">Mudar Status</button>
+                            </td>
+                        </tr>
+                    `;
+            }).join('');
+        } catch (e) {
+            tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-red-500">Erro ao carregar agendamentos.</td></tr>`;
+        }
+    }
+
+    const modalAgendamento = document.getElementById('modal-agendamento');
+
+    async function abrirModalAgendamento(id = null) {
+        await preencherSelectPets('agend-idPet');
+        await preencherSelectFuncionarios('agend-idFuncionario');
+        await preencherSelectServicos('agend-idServico');
+
+        if (id) {
+            const agend = agendamentosCache.find(a => a.idAgendamento == id);
+            document.getElementById('modal-agendamento-titulo').textContent = `Editar Agendamento #${id}`;
+            document.getElementById('agend-id').value = id;
+            document.getElementById('agend-dataHora').value = agend.dataHora ? agend.dataHora.replace('Z', '') : '';
+            document.getElementById('agend-idPet').value = agend.idPet || '';
+            document.getElementById('agend-idFuncionario').value = agend.idFuncionario || '';
+            document.getElementById('agend-idServico').value = agend.idServico || '';
+            document.getElementById('agend-observacao').value = agend.observacao || '';
+        } else {
+            document.getElementById('modal-agendamento-titulo').textContent = 'Novo Agendamento';
+            document.getElementById('form-agendamento').reset();
+            document.getElementById('agend-id').value = '';
+        }
+        modalAgendamento.classList.remove('hidden');
+        modalAgendamento.classList.add('flex');
+    }
+
+    function fecharModalAgendamento() {
+        modalAgendamento.classList.add('hidden');
+        modalAgendamento.classList.remove('flex');
+        document.getElementById('form-agendamento').reset();
+    }
+
+    async function salvarAgendamento(event) {
+        event.preventDefault();
+
+        const id = document.getElementById('agend-id').value;
+        const dto = {
+            dataHora: document.getElementById('agend-dataHora').value,
+            idPet: document.getElementById('agend-idPet').value,
+            idFuncionario: document.getElementById('agend-idFuncionario').value,
+            idServico: document.getElementById('agend-idServico').value,
+            observacao: document.getElementById('agend-observacao').value
+        };
+
+        const metodo = id ? 'PUT' : 'POST';
+        const url = id ? `${API_URL}/agendamentos/${id}` : `${API_URL}/agendamentos`;
+
+        try {
+            const res = await fetch(url, {
+                method: metodo,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(dto)
+            });
+
+            if (res.ok) {
+                mostrarToast(id ? 'Agendamento atualizado com sucesso!' : 'Agendamento criado com sucesso!', 'sucesso');
+                fecharModalAgendamento();
+                carregarAgendamentos();
+            } else {
+                const erro = await res.json();
+                mostrarToast(erro, 'erro');
+            }
+        } catch (error) {
+            mostrarToast('Erro de conexão com o backend', 'erro');
+        }
+    }
+
+    const modalAlterarStatus = document.getElementById('modal-alterar-status');
+
+    function abrirModalAlterarStatus(id, statusAtual) {
+        document.getElementById('status-id').value = id;
+        document.getElementById('modal-status-titulo').textContent = `Alterar Status do Agendamento #${id}`;
+        document.getElementById('status-atual').textContent = statusAtual;
+        document.getElementById('status-novo').value = '';
+        modalAlterarStatus.classList.remove('hidden');
+        modalAlterarStatus.classList.add('flex');
+    }
+
+    function fecharModalAlterarStatus() {
+        modalAlterarStatus.classList.add('hidden');
+        modalAlterarStatus.classList.remove('flex');
+    }
+
+    async function salvarAlterarStatus(event) {
+        event.preventDefault();
+        const id = document.getElementById('status-id').value;
+        const novoStatus = document.getElementById('status-novo').value;
+
+        if (!novoStatus) {
+            mostrarToast('Selecione um novo status', 'erro');
+            return;
+        }
+
+        try {
+            const res = await fetch(`${API_URL}/agendamentos/${id}/status`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: novoStatus })
+            });
+
+            if (res.ok) {
+                mostrarToast('Status atualizado com sucesso!', 'sucesso');
+                fecharModalAlterarStatus();
+                carregarAgendamentos();
+            } else {
+                const erro = await res.json();
+                mostrarToast(erro, 'erro');
+            }
+        } catch (error) {
+            mostrarToast('Erro de conexão com o backend', 'erro');
+        }
+    }
+
+    // ==========================================
+    // HISTÓRICOS
+    // ==========================================
+    async function carregarHistoricos() {
+        const tbody = document.getElementById('tb-historicos');
+        tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-slate-400">Carregando...</td></tr>';
+        try {
+            const res = await fetch(`${API_URL}/historicos`);
+            historicosCache = await res.json();
+
+            if (historicosCache.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-slate-400">Nenhum histórico cadastrado.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = historicosCache.map(item => `
+                    <tr class="border-b border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50">
+                        <td class="p-4 text-slate-600 dark:text-slate-400">#${item.idHistorico}</td>
+                        <td class="p-4">${formatarData(item.dataAtendimento)}</td>
+                        <td class="p-4 text-slate-500 dark:text-slate-400">${item.nomePet}</td>
+                        <td class="p-4 text-slate-500 dark:text-slate-400">${item.nomeFuncionario}</td>
+                        <td class="p-4 text-slate-500 dark:text-slate-400">${item.nomeServico}</td>
+                        <td class="p-4 text-slate-500 dark:text-slate-400">${formatarMoeda(item.valorCobrado)}</td>
+                        <td class="p-4 text-center space-x-2">
+                            <button onclick="abrirModalHistorico('${item.idHistorico}')" class="text-slate-400">Visualizar</button>
+                        </td>
+                    </tr>
+                `).join('');
+        } catch (e) {
+            tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-red-500">Erro ao carregar históricos.</td></tr>`;
+        }
+    }
+
+    const modalHistorico = document.getElementById('modal-historico');
+
+    async function abrirModalHistorico(id = null) {
+        await preencherSelectPets('hist-idPet');
+        await preencherSelectFuncionarios('hist-idFuncionario');
+        await preencherSelectServicos('hist-idServico');
+        await preencherSelectAgendamentos('hist-idAgendamento');
+
+        if (id) {
+            const hist = historicosCache.find(h => h.idHistorico == id);
+            document.getElementById('modal-historico-titulo').textContent = `Visualizar Histórico #${id}`;
+            document.getElementById('hist-id').value = id;
+            document.getElementById('hist-dataAtendimento').value = hist.dataAtendimento ? hist.dataAtendimento.replace('Z', '') : '';
+            document.getElementById('hist-idAgendamento').value = hist.idAgendamento || '';
+            document.getElementById('hist-idPet').value = hist.idPet || '';
+            document.getElementById('hist-idFuncionario').value = hist.idFuncionario || '';
+            document.getElementById('hist-idServico').value = hist.idServico || '';
+            document.getElementById('hist-valorCobrado').value = hist.valorCobrado || '';
+            document.getElementById('hist-observacoes').value = hist.observacoes || '';
+
+            // Desabilitar todos os campos para apenas visualização
+            document.getElementById('hist-dataAtendimento').disabled = true;
+            document.getElementById('hist-idAgendamento').disabled = true;
+            document.getElementById('hist-idPet').disabled = true;
+            document.getElementById('hist-idFuncionario').disabled = true;
+            document.getElementById('hist-idServico').disabled = true;
+            document.getElementById('hist-valorCobrado').disabled = true;
+            document.getElementById('hist-observacoes').disabled = true;
+
+            // Ocultar botão de salvar
+            document.getElementById('hist-btn-salvar').style.display = 'none';
+        } else {
+            document.getElementById('modal-historico-titulo').textContent = 'Novo Histórico';
+            document.getElementById('form-historico').reset();
+            document.getElementById('hist-id').value = '';
+
+            // Habilitar campos para novo histórico
+            document.getElementById('hist-dataAtendimento').disabled = false;
+            document.getElementById('hist-idAgendamento').disabled = false;
+            document.getElementById('hist-idPet').disabled = false;
+            document.getElementById('hist-idFuncionario').disabled = false;
+            document.getElementById('hist-idServico').disabled = false;
+            document.getElementById('hist-valorCobrado').disabled = false;
+            document.getElementById('hist-observacoes').disabled = false;
+
+            // Mostrar botão de salvar
+            document.getElementById('hist-btn-salvar').style.display = 'block';
+        }
+        modalHistorico.classList.remove('hidden');
+        modalHistorico.classList.add('flex');
+    }
+
+    function fecharModalHistorico() {
+        modalHistorico.classList.add('hidden');
+        modalHistorico.classList.remove('flex');
+        document.getElementById('form-historico').reset();
+    }
+
+    async function salvarHistorico(event) {
+        event.preventDefault();
+
+        const id = document.getElementById('hist-id').value;
+        const dto = {
+            dataAtendimento: document.getElementById('hist-dataAtendimento').value,
+            idAgendamento: document.getElementById('hist-idAgendamento').value,
+            idPet: document.getElementById('hist-idPet').value,
+            idFuncionario: document.getElementById('hist-idFuncionario').value,
+            idServico: document.getElementById('hist-idServico').value,
+            valorCobrado: document.getElementById('hist-valorCobrado').value || null,
+            observacoes: document.getElementById('hist-observacoes').value
+        };
+
+        const metodo = id ? 'PUT' : 'POST';
+        const url = id ? `${API_URL}/historicos/${id}` : `${API_URL}/historicos`;
+
+        try {
+            const res = await fetch(url, {
+                method: metodo,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(dto)
+            });
+
+            if (res.ok) {
+                mostrarToast(id ? 'Histórico atualizado com sucesso!' : 'Histórico criado com sucesso!', 'sucesso');
+                fecharModalHistorico();
+                carregarHistoricos();
+            } else {
+                const erro = await res.json();
+                mostrarToast(erro, 'erro');
+            }
+        } catch (error) {
+            mostrarToast('Erro de conexão com o backend', 'erro');
+        }
+    }
+
+
+    // ==========================================
+    // HELPERS PARA PREENCHIMENTO DE SELECTS
+    // ==========================================
+    async function preencherSelectClientes(selectId) {
+        if (clientesCache.length === 0) {
+            const res = await fetch(`${API_URL}/clientes`);
+            clientesCache = await res.json();
+        }
+        const select = document.getElementById(selectId);
+        const html = clientesCache.map(c => `<option value="${c.idCliente}">${c.nome}</option>`).join('');
+        select.innerHTML = '<option value="">Selecione um cliente</option>' + html;
+    }
+
+    async function preencherSelectPets(selectId) {
+        if (petsCache.length === 0) {
+            const res = await fetch(`${API_URL}/pets`);
+            petsCache = await res.json();
+        }
+        const select = document.getElementById(selectId);
+        const html = petsCache.map(p => `<option value="${p.idPet}">${p.nome}</option>`).join('');
+        select.innerHTML = '<option value="">Selecione um pet</option>' + html;
+    }
+
+    async function preencherSelectFuncionarios(selectId) {
+        if (funcionariosCache.length === 0) {
+            const res = await fetch(`${API_URL}/funcionarios`);
+            funcionariosCache = await res.json();
+        }
+        const select = document.getElementById(selectId);
+        const html = funcionariosCache.map(f => `<option value="${f.idFuncionario}">${f.nome}</option>`).join('');
+        select.innerHTML = '<option value="">Selecione um funcionário</option>' + html;
+    }
+
+    async function preencherSelectServicos(selectId) {
+        if (servicosCache.length === 0) {
+            const res = await fetch(`${API_URL}/servicos`);
+            servicosCache = await res.json();
+        }
+        const select = document.getElementById(selectId);
+        const html = servicosCache.map(s => `<option value="${s.idServico}">${s.nome}</option>`).join('');
+        select.innerHTML = '<option value="">Selecione um serviço</option>' + html;
+    }
+
+    async function preencherSelectAgendamentos(selectId) {
+        if (agendamentosCache.length === 0) {
+            const res = await fetch(`${API_URL}/agendamentos`);
+            agendamentosCache = await res.json();
+        }
+        const select = document.getElementById(selectId);
+        const html = agendamentosCache.map(a => `<option value="${a.idAgendamento}">#${a.idAgendamento} - ${a.nomePet}</option>`).join('');
+        select.innerHTML = '<option value="">Selecione um agendamento</option>' + html;
+    }
+
+    // ==========================================
+    // INICIALIZAÇÃO
+    // ==========================================
+    window.onload = () => mudarAba('clientes');
+</script>
+</body>
+</html>
